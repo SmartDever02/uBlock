@@ -75,6 +75,52 @@ function objectFindOwnerFn(
             }
             return found;
         }
+        // [=] token: match array elements by value
+        if ( prop === '[=]' && Array.isArray(owner) ) {
+            const nextPos = next.indexOf('.');
+            const matchValue = nextPos === -1 ? next : next.slice(0, nextPos);
+            const restPath = nextPos === -1 ? '' : next.slice(nextPos + 1);
+            for ( let i = 0; i < owner.length; i++ ) {
+                // Compare value using loose equality to handle type coercion
+                // (e.g., matchValue "123" should match property value 123)
+                if ( owner[i] != matchValue ) { continue; }
+                if ( restPath === '' ) {
+                    found = true;
+                    break;
+                }
+                // If rest path exists, continue from the matched element
+                if ( typeof owner[i] === 'object' && owner[i] !== null ) {
+                    if ( objectFindOwnerFn(owner[i], restPath, prune) !== false ) {
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            return found;
+        }
+        // {=} token: match object properties by value
+        if ( prop === '{=}' && owner instanceof Object ) {
+            const nextPos = next.indexOf('.');
+            const matchValue = nextPos === -1 ? next : next.slice(0, nextPos);
+            const restPath = nextPos === -1 ? '' : next.slice(nextPos + 1);
+            for ( const key of Object.keys(owner) ) {
+                // Compare property value using loose equality to handle type coercion
+                // (e.g., matchValue "POI_Ads" should match property value "POI_Ads")
+                if ( owner[key] != matchValue ) { continue; }
+                if ( restPath === '' ) {
+                    found = true;
+                    break;
+                }
+                // If rest path exists, continue from the matched property value
+                if ( typeof owner[key] === 'object' && owner[key] !== null ) {
+                    if ( objectFindOwnerFn(owner[key], restPath, prune) !== false ) {
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            return found;
+        }
         if (
             prop === '[]' && Array.isArray(owner) ||
             prop === '{}' && owner instanceof Object ||
